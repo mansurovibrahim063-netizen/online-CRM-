@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="uz" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DONCHA CRM — Do'kon Boshqaruv Tizimi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            200: '#fed7aa',
+                            300: '#fdba74',
+                            400: '#fb923c',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                            800: '#9a3412',
+                            900: '#7c2d12',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.35);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.55);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #receipt-print-area, #receipt-print-area * {
+                visibility: visible;
+            }
+            #receipt-print-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 80mm;
+                padding: 10px;
+                background: white !important;
+                color: black !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-brand-500 selection:text-white transition-colors duration-200">
+
+    <!-- Main App Container -->
+    <div id="app" class="flex h-screen overflow-hidden">
+
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-sm hidden lg:hidden"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 transform -translate-x-full lg:translate-x-0 lg:static lg:inset-0 transition-transform duration-200 ease-in-out flex flex-col justify-between">
+            <div>
+                <!-- Brand Logo -->
+                <div class="h-16 flex items-center justify-between px-6 border-b border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-amber-500 flex items-center justify-center text-white font-display font-extrabold text-lg shadow-md shadow-brand-500/20">
+                            D
+                        </div>
+                        <div>
+                            <h1 class="font-display font-extrabold text-lg tracking-tight text-slate-900 dark:text-white leading-none">DONCHA</h1>
+                            <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500 tracking-wider uppercase" data-i18n="brandSubtitle">Market & CRM</span>
+                        </div>
+                    </div>
+                    <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav class="p-3 space-y-1 mt-2" id="nav-menu">
+                    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        <span data-i18n="navDashboard">Boshqaruv paneli</span>
+                    </button>
+                    <button onclick="switchTab('pos')" data-tab="pos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        <span data-i18n="navPos">Kassa / Yangi savdo</span>
+                        <span id="cart-badge" class="ml-auto hidden px-2 py-0.5 text-xs font-semibold rounded-full bg-brand-500 text-white">0</span>
+                    </button>
+                    <button onclick="switchTab('customers')" data-tab="customers" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        <span data-i18n="navCustomers">Mijozlar va Nasiya</span>
+                        <span id="debtors-badge" class="ml-auto hidden px-2 py-0.5 text-xs font-semibold rounded-full bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400">0</span>
+                    </button>
+                    <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                        <i data-lucide="package" class="w-4 h-4"></i>
+                        <span data-i18n="navInventory">Ombor va Mahsulotlar</span>
+                        <span id="low-stock-badge" class="ml-auto hidden px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400">0</span>
+                    </button>
+                    <button onclick="switchTab('history')" data-tab="history" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                        <i data-lucide="receipt" class="w-4 h-4"></i>
+                        <span data-i18n="navHistory">Savdo tarixi</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Sidebar Bottom Utilities -->
+            <div class="p-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/50">
+                    <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                        <span data-i18n="cashierLabel">Kassir / Administrator</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">DONCHA Asosiy Filial</p>
+                </div>
+
+                <button onclick="openResetConfirm()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 border border-slate-200/80 dark:border-slate-800 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span data-i18n="resetDemoBtn">Demo ma'lumotlarni tiklash</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+            <!-- Top Header Bar -->
+            <header class="h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between z-20 shrink-0">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h2 id="page-title" class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white">Boshqaruv paneli</h2>
+                        <p id="current-date-display" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block"></p>
+                    </div>
+                </div>
+
+                <!-- Header Actions: Quick POS, Language Switcher, Dark/Light Theme -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="switchTab('pos')" class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold shadow-sm shadow-brand-500/20 transition-all">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span data-i18n="quickSaleBtn">Yangi savdo</span>
+                    </button>
+
+                    <!-- Language Toggle (UZ / RU) -->
+                    <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+                        <button onclick="setLanguage('uz')" id="lang-uz-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all">UZ</button>
+                        <button onclick="setLanguage('ru')" id="lang-ru-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all">RU</button>
+                    </div>
+
+                    <!-- Theme Toggle (Light / Dark) -->
+                    <button onclick="toggleTheme()" id="theme-toggle-btn" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60 transition-colors" title="Tun / Kun rejimi">
+                        <i data-lucide="moon" id="theme-icon-dark" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                        <i data-lucide="sun" id="theme-icon-light" class="w-4 h-4 block dark:hidden text-slate-700"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable View Container -->
+            <main id="main-content" class="flex-1 overflow-y-auto p-4 sm:p-6">
+                <!-- Views will be injected here dynamically -->
+            </main>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal Backdrop & Container -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div id="modal-box" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto fade-in">
+            <!-- Modal content injected dynamically -->
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. INTERNATIONALIZATION (UZ / RU DICTIONARY)
+        // =========================================================================
+        const I18N = {
+            uz: {
+                brandSubtitle: "Do'kon & CRM",
+                navDashboard: "Boshqaruv paneli",
+                navPos: "Kassa / Yangi savdo",
+                navCustomers: "Mijozlar va Nasiya",
+                navInventory: "Ombor va Mahsulotlar",
+                navHistory: "Savdo tarixi",
+                cashierLabel: "Kassir / Do'kon",
+                resetDemoBtn: "Demo ma'lumotlarni tiklash",
+                quickSaleBtn: "Yangi savdo",
+                currency: "so'm",
+                // Dashboard
+                todaySales: "Bugungi savdo",
+                totalCustomers: "Jami mijozlar",
+                totalDebt: "Umumiy nasiya (qarz)",
+                lowStockItems: "Kam qolgan tovarlar",
+                salesChartTitle: "Oxirgi 7 kunlik savdo dinamikasi",
+                recentSalesTitle: "Oxirgi savdolar",
+                viewAll: "Barchasini ko'rish",
+                topDebtorsTitle: "Nasiya qarzi bor mijozlar",
+                noDebtors: "Hozircha qarzdor mijozlar yo'q",
+                // POS
+                searchProductPlaceholder: "Mahsulot nomi yoki shtrix-kod bo'yicha qidirish...",
+                allCategories: "Barchasi",
+                inStock: "Qoldiq",
+                outOfStock: "Tugagan",
+                cartTitle: "Joriy chek (Savat)",
+                clearCart: "Tozalash",
+                emptyCartTitle: "Savat bo'sh",
+                emptyCartDesc: "Sotuvni boshlash uchun chap tarafdan mahsulotlarni tanlang",
+                selectCustomerLabel: "Mijozni tanlang",
+                walkInCustomer: "Oddiy xaridor (Mijozsiz)",
+                addNewCustomerShort: "+ Yangi",
+                paymentTypeLabel: "To'lov turi",
+                payCash: "Naqd pul",
+                payCard: "Karta / Click / Payme",
+                payDebt: "Nasiya (Qarzga)",
+                discountLabel: "Chegirma (so'm)",
+                subtotalLabel: "Jami summa:",
+                discountSummary: "Chegirma:",
+                totalPayableLabel: "To'lovga jami:",
+                completeSaleBtn: "Sotuvni yakunlash",
+                debtRequiresCustomer: "Nasiyaga sotish uchun mijozni tanlang!",
+                // Customers
+                customersSubtitle: "Doimiy mijozlar bazasi, keshbek va nasiya daftar nazorati",
+                searchCustomerPlaceholder: "Ism yoki telefon raqami bo'yicha qidirish...",
+                filterAllCustomers: "Barcha mijozlar",
+                filterDebtorsOnly: "Faqat qarzdorlar",
+                addCustomerBtn: "Yangi mijoz",
+                colCustomer: "Mijoz",
+                colPhone: "Telefon",
+                colTotalSpent: "Jami xaridlari",
+                colCashback: "Keshbek",
+                colDebt: "Joriy nasiya (Qarz)",
+                colActions: "Amallar",
+                repayDebtBtn: "Qarzni so'ndirish",
+                remindDebtBtn: "Eslatma",
+                deleteCustomerBtn: "O'chirish",
+                historyBtn: "Tarix",
+                noDebtBadge: "Qarzi yo'q",
+                // Debt Reminder Modal
+                modalReminderTitle: "Qarzdorlik haqida eslatma yuborish",
+                reminderMessageLabel: "Eslatma xabari matni (tahrirlash mumkin)",
+                copyMessageBtn: "Matnni nusxalash",
+                sendTelegramBtn: "Telegram",
+                sendWhatsappBtn: "WhatsApp",
+                sendSmsBtn: "SMS yuborish",
+                toastMessageCopied: "Eslatma matni nusxalandi!",
+                toastReminderLogged: "Eslatma yuborildi va qayd etildi",
+                lastReminderLabel: "Oxirgi eslatma:",
+                // Delete Customer Modal & Details
+                modalDeleteCustomerTitle: "Mijozni o'chirish",
+                modalDeleteCustomerDesc: "Ushbu mijozni tizimdan o'chirishni tasdiqlaysizmi? Ushbu amalni ortga qaytarib bo'lmaydi.",
+                deleteDebtWarning: "Diqqat! Ushbu mijozning to'lanmagan nasiya qarzi mavjud:",
+                confirmDeleteBtn: "Ha, o'chirish",
+                modalCustomerDetailsTitle: "Mijoz ma'lumotlari va xarid tarixi",
+                noCustomerSales: "Ushbu mijozda hali xaridlar tarixi mavjud emas",
+                // Inventory
+                inventorySubtitle: "Mahsulotlar qoldig'i, narxlar va yangi tovar kirim qilish",
+                searchInventoryPlaceholder: "Tovar nomi yoki shtrix-kod...",
+                addProductBtn: "Mahsulot qo'shish",
+                colProduct: "Mahsulot",
+                colCategory: "Kategoriya",
+                colPrice: "Sotuv narxi",
+                colStock: "Ombor qoldig'i",
+                editBtn: "Tahrirlash",
+                restockBtn: "+ Kirim",
+                // History
+                historySubtitle: "Barcha amalga oshirilgan savdolar va elektron cheklar",
+                colReceiptId: "Chek №",
+                colDate: "Sana va vaqt",
+                colPaymentMethod: "To'lov usuli",
+                colAmount: "Summa",
+                viewReceiptBtn: "Chekni ko'rish",
+                printReceiptBtn: "Chop etish",
+                // Modals & Common
+                cancelBtn: "Bekor qilish",
+                saveBtn: "Saqlash",
+                closeBtn: "Yopish",
+                modalNewCustomerTitle: "Yangi mijoz qo'shish",
+                customerNameLabel: "Mijoz F.I.SH.",
+                customerPhoneLabel: "Telefon raqami",
+                modalRepayDebtTitle: "Nasiya qarzini so'ndirish",
+                currentDebtLabel: "Joriy qarz miqdori:",
+                repayAmountLabel: "To'lanayotgan summa (so'm)",
+                payFullDebtBtn: "To'liq yopish",
+                modalProductTitleAdd: "Yangi mahsulot qo'shish",
+                modalProductTitleEdit: "Mahsulotni tahrirlash",
+                productNameLabel: "Mahsulot nomi",
+                productCategoryLabel: "Kategoriya",
+                productPriceLabel: "Sotuv narxi (so'm)",
+                productStockLabel: "Boshlang'ich qoldiq (dona)",
+                productBarcodeLabel: "Shtrix-kod / Artikul",
+                modalResetTitle: "Demo ma'lumotlarni tiklash",
+                modalResetDesc: "Barcha joriy savdolar, mijozlar va ombor o'zgarishlari o'chirilib, boshlang'ich demo holatiga qaytariladi. Davom etasizmi?",
+                confirmResetBtn: "Ha, tiklash",
+                toastSaleCompleted: "Savdo muvaffaqiyatli yakunlandi!",
+                toastCustomerAdded: "Yangi mijoz qo'shildi",
+                toastCustomerDeleted: "Mijoz tizimdan o'chirildi",
+                toastDebtRepaid: "Nasiya to'lovi qabul qilindi",
+                toastProductSaved: "Mahsulot ma'lumotlari saqlandi",
+                toastStockAdded: "Ombor qoldig'i yangilandi",
+                toastOutOfStock: "Ushbu mahsulot omborda yetarli emas!",
+                toastResetDone: "Demo ma'lumotlar tiklandi"
+            },
+            ru: {
+                brandSubtitle: "Магазин & CRM",
+                navDashboard: "Панель управления",
+                navPos: "Касса / Новая продажа",
+                navCustomers: "Клиенты и Долги (Насия)",
+                navInventory: "Склад и Товары",
+                navHistory: "История продаж",
+                cashierLabel: "Кассир / Магазин",
+                resetDemoBtn: "Сбросить демо-данные",
+                quickSaleBtn: "Новая продажа",
+                currency: "сум",
+                // Dashboard
+                todaySales: "Продажи за сегодня",
+                totalCustomers: "Всего клиентов",
+                totalDebt: "Общий долг (Насия)",
+                lowStockItems: "Заканчивающиеся товары",
+                salesChartTitle: "Динамика продаж за последние 7 дней",
+                recentSalesTitle: "Последние продажи",
+                viewAll: "Смотреть все",
+                topDebtorsTitle: "Клиенты с долгом (Насия)",
+                noDebtors: "На данный момент должников нет",
+                // POS
+                searchProductPlaceholder: "Поиск по названию товара или штрих-коду...",
+                allCategories: "Все категории",
+                inStock: "Остаток",
+                outOfStock: "Нет в наличии",
+                cartTitle: "Текущий чек (Корзина)",
+                clearCart: "Очистить",
+                emptyCartTitle: "Корзина пуста",
+                emptyCartDesc: "Выберите товары слева, чтобы начать продажу",
+                selectCustomerLabel: "Выберите клиента",
+                walkInCustomer: "Обычный покупатель (Без клиента)",
+                addNewCustomerShort: "+ Новый",
+                paymentTypeLabel: "Способ оплаты",
+                payCash: "Наличные",
+                payCard: "Карта / Click / Payme",
+                payDebt: "В долг (Насия)",
+                discountLabel: "Скидка (сум)",
+                subtotalLabel: "Подытог:",
+                discountSummary: "Скидка:",
+                totalPayableLabel: "Итого к оплате:",
+                completeSaleBtn: "Завершить продажу",
+                debtRequiresCustomer: "Для продажи в долг выберите клиента!",
+                // Customers
+                customersSubtitle: "База постоянных клиентов, кешбэк и контроль долгов",
+                searchCustomerPlaceholder: "Поиск по имени или номеру телефона...",
+                filterAllCustomers: "Все клиенты",
+                filterDebtorsOnly: "Только должники",
+                addCustomerBtn: "Новый клиент",
+                colCustomer: "Клиент",
+                colPhone: "Телефон",
+                colTotalSpent: "Сумма покупок",
+                colCashback: "Кешбэк",
+                colDebt: "Текущий долг",
+                colActions: "Действия",
+                repayDebtBtn: "Погасить долг",
+                remindDebtBtn: "Напомнить",
+                deleteCustomerBtn: "Удалить",
+                historyBtn: "История",
+                noDebtBadge: "Нет долга",
+                // Debt Reminder Modal
+                modalReminderTitle: "Напоминание о задолженности",
+                reminderMessageLabel: "Текст напоминания (можно изменить)",
+                copyMessageBtn: "Скопировать текст",
+                sendTelegramBtn: "Telegram",
+                sendWhatsappBtn: "WhatsApp",
+                sendSmsBtn: "Отправить SMS",
+                toastMessageCopied: "Текст напоминания скопирован!",
+                toastReminderLogged: "Напоминание отправлено и зафиксировано",
+                lastReminderLabel: "Последнее напоминание:",
+                // Delete Customer Modal & Details
+                modalDeleteCustomerTitle: "Удалить клиента",
+                modalDeleteCustomerDesc: "Вы уверены, что хотите удалить этого клиента из системы? Это действие нельзя отменить.",
+                deleteDebtWarning: "Внимание! У этого клиента есть непогашенный долг (насия):",
+                confirmDeleteBtn: "Да, удалить",
+                modalCustomerDetailsTitle: "Данные клиента и история покупок",
+                noCustomerSales: "У этого клиента пока нет истории покупок",
+                // Inventory
+                inventorySubtitle: "Остатки товаров, цены и оприходование на склад",
+                searchInventoryPlaceholder: "Название товара или штрих-код...",
+                addProductBtn: "Добавить товар",
+                colProduct: "Товар",
+                colCategory: "Категория",
+                colPrice: "Цена продажи",
+                colStock: "Остаток на складе",
+                editBtn: "Изменить",
+                restockBtn: "+ Приход",
+                // History
+                historySubtitle: "Все совершенные продажи и электронные чеки",
+                colReceiptId: "Чек №",
+                colDate: "Дата и время",
+                colPaymentMethod: "Способ оплаты",
+                colAmount: "Сумма",
+                viewReceiptBtn: "Открыть чек",
+                printReceiptBtn: "Печать",
+                // Modals & Common
+                cancelBtn: "Отмена",
+                saveBtn: "Сохранить",
+                closeBtn: "Закрыть",
+                modalNewCustomerTitle: "Добавить нового клиента",
+                customerNameLabel: "Ф.И.О. клиента",
+                customerPhoneLabel: "Номер телефона",
+                modalRepayDebtTitle: "Погашение долга (Насия)",
+                currentDebtLabel: "Текущая сумма долга:",
+                repayAmountLabel: "Сумма оплаты (сум)",
+                payFullDebtBtn: "Закрыть полностью",
+                modalProductTitleAdd: "Добавить новый товар",
+                modalProductTitleEdit: "Редактировать товар",
+                productNameLabel: "Название товара",
+                productCategoryLabel: "Категория",
+                productPriceLabel: "Цена продажи (сум)",
+                productStockLabel: "Начальный остаток (шт)",
+                productBarcodeLabel: "Штрих-код / Артикул",
+                modalResetTitle: "Сбросить демо-данные",
+                modalResetDesc: "Все текущие продажи, клиенты и изменения склада будут сброшены до начального демо-состояния. Продолжить?",
+                confirmResetBtn: "Да, сбросить",
+                toastSaleCompleted: "Продажа успешно завершена!",
+                toastCustomerAdded: "Новый клиент добавлен",
+                toastCustomerDeleted: "Клиент удален из системы",
+                toastDebtRepaid: "Оплата долга принята",
+                toastProductSaved: "Данные товара сохранены",
+                toastStockAdded: "Остаток на складе обновлен",
+                toastOutOfStock: "Недостаточно товара на складе!",
+                toastResetDone: "Демо-данные восстановлены"
+            }
+        };
+
+        // =========================================================================
+        // 2. INITIAL DEMO DATA & STATE MANAGEMENT
+        // =========================================================================
+        const STORAGE_KEY = 'DONCHA_CRM_STATE_V1';
+
+        function getInitialDemoData() {
+            const now = new Date();
+            const daysAgo = (d, h = 14) => {
+                const date = new Date(now);
+                date.setDate(date.getDate() - d);
+                date.setHours(h, 25, 0, 0);
+                return date.toISOString();
+            };
+
+            return {
+                lang: 'uz',
+                theme: 'light',
+                activeTab: 'dashboard',
+                products: [
+                    { id: 'P-101', name: 'Doncha Premium Choy (250g)', category: 'Ichimliklar', price: 32000, stock: 42, barcode: '47800101' },
+                    { id: 'P-102', name: 'Toshkent Noni (Issiq)', category: 'Non mahsulotlari', price: 6000, stock: 18, barcode: '47800102' },
+                    { id: 'P-103', name: 'Kungaboqar yog\'i 1L', category: 'Oziq-ovqat', price: 21000, stock: 35, barcode: '47800103' },
+                    { id: 'P-104', name: 'Shakar (Qadoqlangan 1kg)', category: 'Oziq-ovqat', price: 14500, stock: 50, barcode: '47800104' },
+                    { id: 'P-105', name: 'Alanga Guruch (1kg)', category: 'Oziq-ovqat', price: 24000, stock: 4, barcode: '47800105' },
+                    { id: 'P-106', name: 'Tabiiy Sharbat Olma 1L', category: 'Ichimliklar', price: 15000, stock: 27, barcode: '47800106' },
+                    { id: 'P-107', name: 'Sut 3.2% (1L TetraPak)', category: 'Sut mahsulotlari', price: 13500, stock: 19, barcode: '47800107' },
+                    { id: 'P-108', name: 'Sariyog\' 82.5% (200g)', category: 'Sut mahsulotlari', price: 28000, stock: 3, barcode: '47800108' },
+                    { id: 'P-109', name: 'Shokoladli Konfetlar (500g)', category: 'Shirinliklar', price: 45000, stock: 14, barcode: '47800109' },
+                    { id: 'P-110', name: 'Kir yuvish kukuni 3kg', category: 'Xo\'jalik mollari', price: 68000, stock: 9, barcode: '47800110' },
+                    { id: 'P-111', name: 'Gazlangan suv 1.5L', category: 'Ichimliklar', price: 6500, stock: 60, barcode: '47800111' },
+                    { id: 'P-112', name: 'Qaymoq 20% (250g)', category: 'Sut mahsulotlari', price: 16000, stock: 5, barcode: '47800112' }
+                ],
+                customers: [
+                    { id: 'C-001', name: 'Akmal Rahimov', phone: '+998 90 123-45-67', totalSpent: 1450000, cashback: 29000, debt: 185000 },
+                    { id: 'C-002', name: 'Dilnoza Karimova', phone: '+998 93 456-78-90', totalSpent: 2340000, cashback: 46800, debt: 0 },
+                    { id: 'C-003', name: 'Sardor Tursunov', phone: '+998 97 777-11-22', totalSpent: 890000, cashback: 17800, debt: 320000 },
+                    { id: 'C-004', name: 'Madina Yusupova', phone: '+998 91 333-44-55', totalSpent: 640000, cashback: 12800, debt: 0 },
+                    { id: 'C-005', name: 'Bobur Alimov', phone: '+998 99 888-99-00', totalSpent: 1120000, cashback: 22400, debt: 95000 }
+                ],
+                sales: [
+                    {
+                        id: 'CHK-1006',
+                        date: daysAgo(0, 11),
+                        customerId: 'C-002',
+                        customerName: 'Dilnoza Karimova',
+                        paymentType: 'card',
+                        subtotal: 118000,
+                        discount: 3000,
+                        total: 115000,
+                        items: [
+                            { productId: 'P-101', name: 'Doncha Premium Choy (250g)', price: 32000, qty: 2 },
+                            { productId: 'P-109', name: 'Shokoladli Konfetlar (500g)', price: 45000, qty: 1 },
+                            { productId: 'P-111', name: 'Gazlangan suv 1.5L', price: 6500, qty: 1 }
+                        ]
+                    },
+                    {
+                        id: 'CHK-1005',
+                        date: daysAgo(0, 10),
+                        customerId: 'C-001',
+                        customerName: 'Akmal Rahimov',
+                        paymentType: 'debt',
+                        subtotal: 185000,
+                        discount: 0,
+                        total: 185000,
+                        items: [
+                            { productId: 'P-110', name: 'Kir yuvish kukuni 3kg', price: 68000, qty: 2 },
+                            { productId: 'P-103', name: 'Kungaboqar yog\'i 1L', price: 21000, qty: 1 },
+                            { productId: 'P-108', name: 'Sariyog\' 82.5% (200g)', price: 28000, qty: 1 }
+                        ]
+                    },
+                    {
+                        id: 'CHK-1004',
+                        date: daysAgo(1, 16),
+                        customerId: '',
+                        customerName: '',
+                        paymentType: 'cash',
+                        subtotal: 69000,
+                        discount: 0,
+                        total: 69000,
+                        items: [
+                            { productId: 'P-105', name: 'Alanga Guruch (1kg)', price: 24000, qty: 2 },
+                            { productId: 'P-103', name: 'Kungaboqar yog\'i 1L', price: 21000, qty: 1 }
+                        ]
+                    },
+                    {
+                        id: 'CHK-1003',
+                        date: daysAgo(2, 15),
+                        customerId: 'C-003',
+                        customerName: 'Sardor Tursunov',
+                        paymentType: 'debt',
+                        subtotal: 320000,
+                        discount: 0,
+                        total: 320000,
+                        items: [
+                            { productId: 'P-101', name: 'Doncha Premium Choy (250g)', price: 32000, qty: 10 }
+                        ]
+                    },
+                    {
+                        id: 'CHK-1002',
+                        date: daysAgo(4, 13),
+                        customerId: 'C-004',
+                        customerName: 'Madina Yusupova',
+                        paymentType: 'card',
+                        subtotal: 142000,
+                        discount: 2000,
+                        total: 140000,
+                        items: [
+                            { productId: 'P-109', name: 'Shokoladli Konfetlar (500g)', price: 45000, qty: 2 },
+                            { productId: 'P-106', name: 'Tabiiy Sharbat Olma 1L', price: 15000, qty: 2 },
+                            { productId: 'P-107', name: 'Sut 3.2% (1L TetraPak)', price: 13500, qty: 1 }
+                        ]
+                    },
+                    {
+                        id: 'CHK-1001',
+                        date: daysAgo(5, 18),
+                        customerId: 'C-005',
+                        customerName: 'Bobur Alimov',
+                        paymentType: 'cash',
+                        subtotal: 210000,
+                        discount: 10000,
+                        total: 200000,
+                        items: [
+                            { productId: 'P-104', name: 'Shakar (Qadoqlangan 1kg)', price: 14500, qty: 10 },
+                            { productId: 'P-111', name: 'Gazlangan suv 1.5L', price: 6500, qty: 10 }
+                        ]
+                    }
+                ]
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.customers) && Array.isArray(parsed.sales)) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('LocalStorage error:', e);
+            }
+            return getInitialDemoData();
+        }
+
+        let state = loadState();
+
+        // Ephemeral UI State
+        let posState = {
+            search: '',
+            category: 'ALL',
+            cart: [],
+            customerId: '',
+            paymentType: 'cash',
+            discount: 0
+        };
+
+        let customerFilter = {
+            search: '',
+            onlyDebtors: false
+        };
+
+        let inventoryFilter = {
+            search: ''
+        };
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Could not save state:', e);
+            }
+            updateSidebarBadges();
+        }
+
+        function t(key) {
+            const langObj = I18N[state.lang] || I18N.uz;
+            return langObj[key] || key;
+        }
+
+        function formatUZS(amount) {
+            const num = Math.round(Number(amount) || 0);
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + t('currency');
+        }
+
+        function formatShortNumber(amount) {
+            const num = Math.round(Number(amount) || 0);
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        }
+
+        function formatDateTime(isoString) {
+            const d = new Date(isoString);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        // =========================================================================
+        // 3. THEME, LANGUAGE, NAVIGATION & UI HELPERS
+        // =========================================================================
+        function applyTheme() {
+            const htmlEl = document.documentElement;
+            if (state.theme === 'dark') {
+                htmlEl.classList.add('dark');
+                htmlEl.classList.remove('light');
+            } else {
+                htmlEl.classList.remove('dark');
+                htmlEl.classList.add('light');
+            }
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            applyTheme();
+            saveState();
+            lucide.createIcons();
+        }
+
+        function setLanguage(lang) {
+            state.lang = lang;
+            document.documentElement.lang = lang;
+            saveState();
+            updateStaticTranslations();
+            renderCurrentView();
+        }
+
+        function updateStaticTranslations() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                el.textContent = t(key);
+            });
+
+            // Highlight active language button
+            const uzBtn = document.getElementById('lang-uz-btn');
+            const ruBtn = document.getElementById('lang-ru-btn');
+            if (uzBtn && ruBtn) {
+                if (state.lang === 'uz') {
+                    uzBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 shadow-xs';
+                    ruBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white';
+                } else {
+                    ruBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 shadow-xs';
+                    uzBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white';
+                }
+            }
+
+            // Update header date
+            const dateDisplay = document.getElementById('current-date-display');
+            if (dateDisplay) {
+                const now = new Date();
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                dateDisplay.textContent = now.toLocaleDateString(state.lang === 'ru' ? 'ru-RU' : 'uz-UZ', options);
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            saveState();
+
+            // Close mobile sidebar if open
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (window.innerWidth < 1024 && !sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+
+            renderCurrentView();
+        }
+
+        function updateSidebarBadges() {
+            // Cart badge
+            const cartCount = posState.cart.reduce((sum, item) => sum + item.qty, 0);
+            const cartBadge = document.getElementById('cart-badge');
+            if (cartBadge) {
+                cartBadge.textContent = cartCount;
+                cartBadge.classList.toggle('hidden', cartCount === 0);
+            }
+
+            // Debtors badge
+            const debtorsCount = state.customers.filter(c => c.debt > 0).length;
+            const debtorsBadge = document.getElementById('debtors-badge');
+            if (debtorsBadge) {
+                debtorsBadge.textContent = debtorsCount;
+                debtorsBadge.classList.toggle('hidden', debtorsCount === 0);
+            }
+
+            // Low stock badge (stock <= 5)
+            const lowStockCount = state.products.filter(p => p.stock <= 5).length;
+            const lowStockBadge = document.getElementById('low-stock-badge');
+            if (lowStockBadge) {
+                lowStockBadge.textContent = lowStockCount;
+                lowStockBadge.classList.toggle('hidden', lowStockCount === 0);
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : 'bg-slate-900 dark:bg-slate-800 text-white border border-slate-700';
+
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2.5 fade-in pointer-events-auto`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 ${type === 'error' ? 'text-white' : 'text-emerald-400'} shrink-0"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.2s ease';
+                setTimeout(() => toast.remove(), 200);
+            }, 2800);
+        }
+
+        function showModal(htmlContent, maxWidthClass = 'max-w-lg') {
+            const overlay = document.getElementById('modal-overlay');
+            const box = document.getElementById('modal-box');
+            box.className = `bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto fade-in`;
+            box.innerHTML = htmlContent;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
+        document.getElementById('modal-overlay').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-overlay') closeModal();
+        });
+
+        function renderPaymentBadge(type) {
+            if (type === 'cash') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">${t('payCash')}</span>`;
+            }
+            if (type === 'card') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-400">${t('payCard')}</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400">${t('payDebt')}</span>`;
+        }
+
+        // =========================================================================
+        // 4. VIEW RENDERERS (DASHBOARD, POS, CUSTOMERS, INVENTORY, HISTORY)
+        // =========================================================================
+        function renderCurrentView() {
+            // Update active nav style
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-tab') === state.activeTab;
+                if (isActive) {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400 transition-all';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-all';
+                }
+            });
+
+            // Update page title
+            const titleMap = {
+                dashboard: t('navDashboard'),
+                pos: t('navPos'),
+                customers: t('navCustomers'),
+                inventory: t('navInventory'),
+                history: t('navHistory')
+            };
+            document.getElementById('page-title').textContent = titleMap[state.activeTab] || 'DONCHA CRM';
+
+            const main = document.getElementById('main-content');
+            if (state.activeTab === 'dashboard') {
+                main.innerHTML = renderDashboardView();
+            } else if (state.activeTab === 'pos') {
+                main.innerHTML = renderPosView();
+            } else if (state.activeTab === 'customers') {
+                main.innerHTML = renderCustomersView();
+            } else if (state.activeTab === 'inventory') {
+                main.innerHTML = renderInventoryView();
+            } else if (state.activeTab === 'history') {
+                main.innerHTML = renderHistoryView();
+            }
+
+            updateSidebarBadges();
+            lucide.createIcons();
+        }
+
+        // --- A. DASHBOARD VIEW ---
+        function renderDashboardView() {
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const todaySalesTotal = state.sales
+                .filter(s => s.date.slice(0, 10) === todayStr)
+                .reduce((sum, s) => sum + s.total, 0);
+
+            const totalDebt = state.customers.reduce((sum, c) => sum + c.debt, 0);
+            const lowStockCount = state.products.filter(p => p.stock <= 5).length;
+
+            // 7-day chart data
+            const days = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const isoPrefix = d.toISOString().slice(0, 10);
+                const dayTotal = state.sales
+                    .filter(s => s.date.slice(0, 10) === isoPrefix)
+                    .reduce((sum, s) => sum + s.total, 0);
+                const label = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+                days.push({ label, total: dayTotal });
+            }
+            const maxDaySale = Math.max(...days.map(d => d.total), 100000);
+
+            const debtors = state.customers.filter(c => c.debt > 0).sort((a, b) => b.debt - a.debt);
+            const recentSales = [...state.sales].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+
+            return `
+                <div class="space-y-6 fade-in">
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${t('todaySales')}</span>
+                                <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                    <i data-lucide="trending-up" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <p class="font-display font-extrabold text-xl text-slate-900 dark:text-white mt-3">${formatUZS(todaySalesTotal)}</p>
+                        </div>
+
+                        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs cursor-pointer hover:border-brand-400 transition-colors" onclick="switchTab('customers')">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${t('totalCustomers')}</span>
+                                <div class="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                                    <i data-lucide="users" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <p class="font-display font-extrabold text-xl text-slate-900 dark:text-white mt-3">${state.customers.length}</p>
+                        </div>
+
+                        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs cursor-pointer hover:border-rose-400 transition-colors" onclick="switchTab('customers')">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${t('totalDebt')}</span>
+                                <div class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <p class="font-display font-extrabold text-xl text-rose-600 dark:text-rose-400 mt-3">${formatUZS(totalDebt)}</p>
+                        </div>
+
+                        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs cursor-pointer hover:border-amber-400 transition-colors" onclick="switchTab('inventory')">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${t('lowStockItems')}</span>
+                                <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <p class="font-display font-extrabold text-xl text-slate-900 dark:text-white mt-3">${lowStockCount}</p>
+                        </div>
+                    </div>
+
+                    <!-- Chart + Debtors Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- 7-Day Sales Bar Chart -->
+                        <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${t('salesChartTitle')}</h3>
+                            </div>
+                            <div class="grid grid-cols-7 gap-3 items-end h-48 pt-6 px-2">
+                                ${days.map(d => {
+                                    const pct = Math.max(8, Math.round((d.total / maxDaySale) * 100));
+                                    return `
+                                        <div class="flex flex-col items-center h-full justify-end group">
+                                            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5 opacity-80 group-hover:opacity-100">
+                                                ${d.total > 0 ? Math.round(d.total / 1000) + 'k' : '0'}
+                                            </span>
+                                            <div class="w-full max-w-[40px] bg-brand-500/85 hover:bg-brand-500 rounded-t-xl transition-all duration-300" style="height: ${pct}%"></div>
+                                            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-2">${d.label}</span>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Top Debtors Widget -->
+                        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${t('topDebtorsTitle')}</h3>
+                                    <button onclick="switchTab('customers')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">${t('viewAll')}</button>
+                                </div>
+                                <div class="space-y-3">
+                                    ${debtors.length === 0 ? `
+                                        <p class="text-xs text-slate-400 text-center py-8">${t('noDebtors')}</p>
+                                    ` : debtors.slice(0, 4).map(c => `
+                                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                                            <div class="min-w-0 pr-2">
+                                                <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${c.name}</p>
+                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">${c.phone}</p>
+                                            </div>
+                                            <div class="text-right shrink-0">
+                                                <p class="text-xs font-bold text-rose-600 dark:text-rose-400">${formatUZS(c.debt)}</p>
+                                                <div class="flex items-center justify-end gap-2 mt-0.5">
+                                                    <button onclick="openDebtReminderModal('${c.id}')" class="text-[11px] font-semibold text-amber-600 dark:text-amber-400 hover:underline">${t('remindDebtBtn')}</button>
+                                                    <span class="text-slate-300 dark:text-slate-600">•</span>
+                                                    <button onclick="openRepayDebtModal('${c.id}')" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">${t('repayDebtBtn')}</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Sales Table -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                            <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${t('recentSalesTitle')}</h3>
+                            <button onclick="switchTab('history')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">${t('viewAll')}</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold uppercase text-slate-400">
+                                        <th class="py-3 px-5">${t('colReceiptId')}</th>
+                                        <th class="py-3 px-5">${t('colCustomer')}</th>
+                                        <th class="py-3 px-5">${t('colPaymentMethod')}</th>
+                                        <th class="py-3 px-5">${t('colDate')}</th>
+                                        <th class="py-3 px-5 text-right">${t('colAmount')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                                    ${recentSales.map(s => `
+                                        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer" onclick="openReceiptModal('${s.id}')">
+                                            <td class="py-3.5 px-5 font-bold text-slate-900 dark:text-white">${s.id}</td>
+                                            <td class="py-3.5 px-5 text-slate-600 dark:text-slate-300">${s.customerName || t('walkInCustomer')}</td>
+                                            <td class="py-3.5 px-5">${renderPaymentBadge(s.paymentType)}</td>
+                                            <td class="py-3.5 px-5 text-slate-500 dark:text-slate-400">${formatDateTime(s.date)}</td>
+                                            <td class="py-3.5 px-5 text-right font-bold text-slate-900 dark:text-white">${formatUZS(s.total)}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- B. POS / CASHIER VIEW ---
+        function renderPosView() {
+            const categories = ['ALL', ...new Set(state.products.map(p => p.category))];
+            const q = posState.search.trim().toLowerCase();
+
+            const filteredProducts = state.products.filter(p => {
+                const matchesCat = posState.category === 'ALL' || p.category === posState.category;
+                const matchesQuery = !q || p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.toLowerCase().includes(q));
+                return matchesCat && matchesQuery;
+            });
+
+            const subtotal = posState.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            const discount = Math.min(subtotal, Math.max(0, Number(posState.discount) || 0));
+            const totalPayable = Math.max(0, subtotal - discount);
+
+            return `
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 fade-in">
+                    <!-- Left: Product Catalog -->
+                    <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+                        <!-- Search & Category Filter -->
+                        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+                            <div class="relative">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" value="${posState.search}" oninput="updatePosSearch(this.value)" placeholder="${t('searchProductPlaceholder')}" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs focus:outline-none focus:border-brand-500">
+                            </div>
+                            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                                ${categories.map(cat => {
+                                    const active = posState.category === cat;
+                                    const label = cat === 'ALL' ? t('allCategories') : cat;
+                                    return `
+                                        <button onclick="setPosCategory('${cat.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${active ? 'bg-brand-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'}">
+                                            ${label}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Product Grid -->
+                        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+                            ${filteredProducts.map(p => {
+                                const inCart = posState.cart.find(c => c.productId === p.id);
+                                const out = p.stock <= 0;
+                                return `
+                                    <button onclick="addToCart('${p.id}')" ${out ? 'disabled' : ''} class="text-left p-3.5 rounded-2xl bg-white dark:bg-slate-900 border ${inCart ? 'border-brand-500 ring-1 ring-brand-500/30' : 'border-slate-200/80 dark:border-slate-800'} hover:border-brand-400 transition-all flex flex-col justify-between ${out ? 'opacity-50 cursor-not-allowed' : ''}">
+                                        <div>
+                                            <div class="flex items-center justify-between gap-1 mb-2">
+                                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 truncate">${p.category}</span>
+                                                ${inCart ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-500 text-white">${inCart.qty}</span>` : ''}
+                                            </div>
+                                            <h4 class="font-semibold text-xs text-slate-900 dark:text-white line-clamp-2 leading-snug">${p.name}</h4>
+                                        </div>
+                                        <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                                            <span class="font-display font-bold text-xs text-brand-600 dark:text-brand-400">${formatShortNumber(p.price)}</span>
+                                            <span class="text-[10px] font-medium ${p.stock <= 5 ? 'text-rose-500 font-semibold' : 'text-slate-400'}">
+                                                ${out ? t('outOfStock') : `${p.stock} dona`}
+                                            </span>
+                                        </div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Right: Current Cart / Checkout -->
+                    <div class="lg:col-span-5 xl:col-span-4">
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 flex flex-col justify-between sticky top-0">
+                            <div>
+                                <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${t('cartTitle')}</h3>
+                                    ${posState.cart.length > 0 ? `
+                                        <button onclick="clearCart()" class="text-xs font-semibold text-rose-500 hover:underline">${t('clearCart')}</button>
+                                    ` : ''}
+                                </div>
+
+                                <!-- Cart Items List -->
+                                <div class="my-4 max-h-64 overflow-y-auto space-y-2.5 pr-1">
+                                    ${posState.cart.length === 0 ? `
+                                        <div class="text-center py-10">
+                                            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                                                <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                                            </div>
+                                            <p class="text-xs font-bold text-slate-700 dark:text-slate-300">${t('emptyCartTitle')}</p>
+                                            <p class="text-[11px] text-slate-400 mt-1">${t('emptyCartDesc')}</p>
+                                        </div>
+                                    ` : posState.cart.map(item => `
+                                        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                                            <div class="min-w-0 flex-1">
+                                                <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">${item.name}</p>
+                                                <p class="text-[11px] text-slate-500 dark:text-slate-400">${formatShortNumber(item.price)} x ${item.qty} = <span class="font-bold text-slate-800 dark:text-slate-200">${formatShortNumber(item.price * item.qty)}</span></p>
+                                            </div>
+                                            <div class="flex items-center gap-1.5 shrink-0">
+                                                <button onclick="updateCartQty('${item.productId}', -1)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:bg-slate-100">
+                                                    <i data-lucide="minus" class="w-3 h-3"></i>
+                                                </button>
+                                                <span class="w-6 text-center text-xs font-bold">${item.qty}</span>
+                                                <button onclick="updateCartQty('${item.productId}', 1)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:bg-slate-100">
+                                                    <i data-lucide="plus" class="w-3 h-3"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+
+                                <!-- Customer Selection -->
+                                <div class="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${t('selectCustomerLabel')}</label>
+                                            <button onclick="openNewCustomerModal(true)" class="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline">${t('addNewCustomerShort')}</button>
+                                        </div>
+                                        <select onchange="posState.customerId = this.value; renderCurrentView();" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:border-brand-500">
+                                            <option value="">${t('walkInCustomer')}</option>
+                                            ${state.customers.map(c => `
+                                                <option value="${c.id}" ${posState.customerId === c.id ? 'selected' : ''}>${c.name} (${c.phone})</option>
+                                            `).join('')}
+                                        </select>
+                                    </div>
+
+                                    <!-- Payment Method -->
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">${t('paymentTypeLabel')}</label>
+                                        <div class="grid grid-cols-3 gap-2">
+                                            ${['cash', 'card', 'debt'].map(type => {
+                                                const labelKey = type === 'cash' ? 'payCash' : type === 'card' ? 'payCard' : 'payDebt';
+                                                const active = posState.paymentType === type;
+                                                return `
+                                                    <button type="button" onclick="posState.paymentType = '${type}'; renderCurrentView();" class="px-2 py-2 rounded-xl text-[11px] font-semibold border text-center transition-all ${active ? 'bg-brand-500 text-white border-brand-500 shadow-xs' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">
+                                                        ${t(labelKey)}
+                                                    </button>
+                                                `;
+                                            }).join('')}
+                                        </div>
+                                        ${posState.paymentType === 'debt' && !posState.customerId ? `
+                                            <p class="text-[11px] text-rose-500 font-medium mt-1.5">${t('debtRequiresCustomer')}</p>
+                                        ` : ''}
+                                    </div>
+
+                                    <!-- Discount Input -->
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">${t('discountLabel')}</label>
+                                        <input type="number" min="0" step="500" value="${posState.discount || ''}" oninput="posState.discount = Number(this.value) || 0; updatePosTotalsOnly();" placeholder="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:border-brand-500">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Totals & Complete Sale Button -->
+                            <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                                <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                                    <span>${t('subtotalLabel')}</span>
+                                    <span id="pos-subtotal-val">${formatUZS(subtotal)}</span>
+                                </div>
+                                <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                                    <span>${t('discountSummary')}</span>
+                                    <span id="pos-discount-val">- ${formatUZS(discount)}</span>
+                                </div>
+                                <div class="flex justify-between items-center pt-2 border-t border-dashed border-slate-200 dark:border-slate-700">
+                                    <span class="text-xs font-bold text-slate-900 dark:text-white">${t('totalPayableLabel')}</span>
+                                    <span id="pos-total-val" class="font-display font-extrabold text-lg text-brand-600 dark:text-brand-400">${formatUZS(totalPayable)}</span>
+                                </div>
+
+                                <button onclick="completeSale()" ${posState.cart.length === 0 ? 'disabled' : ''} class="w-full mt-3 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-bold text-sm shadow-md shadow-brand-500/20 transition-all">
+                                    ${t('completeSaleBtn')}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- C. CUSTOMERS & DEBTORS VIEW ---
+        function renderCustomersView() {
+            const q = customerFilter.search.trim().toLowerCase();
+            const filtered = state.customers.filter(c => {
+                const matchesDebt = !customerFilter.onlyDebtors || c.debt > 0;
+                const matchesQuery = !q || c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q);
+                return matchesDebt && matchesQuery;
+            });
+
+            return `
+                <div class="space-y-5 fade-in">
+                    <!-- Top Controls -->
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+                            <div class="relative flex-1 max-w-md">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" value="${customerFilter.search}" oninput="customerFilter.search = this.value; renderCurrentView();" placeholder="${t('searchCustomerPlaceholder')}" class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs focus:outline-none focus:border-brand-500">
+                            </div>
+                            <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                                <button onclick="customerFilter.onlyDebtors = false; renderCurrentView();" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${!customerFilter.onlyDebtors ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'}">
+                                    ${t('filterAllCustomers')}
+                                </button>
+                                <button onclick="customerFilter.onlyDebtors = true; renderCurrentView();" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${customerFilter.onlyDebtors ? 'bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-400 shadow-xs' : 'text-slate-500 dark:text-slate-400'}">
+                                    ${t('filterDebtorsOnly')}
+                                </button>
+                            </div>
+                        </div>
+                        <button onclick="openNewCustomerModal(false)" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold shadow-xs transition-colors">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>${t('addCustomerBtn')}</span>
+                        </button>
+                    </div>
+
+                    <!-- Customers Table -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold uppercase text-slate-400">
+                                        <th class="py-3.5 px-5">${t('colCustomer')}</th>
+                                        <th class="py-3.5 px-5">${t('colPhone')}</th>
+                                        <th class="py-3.5 px-5">${t('colTotalSpent')}</th>
+                                        <th class="py-3.5 px-5">${t('colCashback')}</th>
+                                        <th class="py-3.5 px-5">${t('colDebt')}</th>
+                                        <th class="py-3.5 px-5 text-right">${t('colActions')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                                    ${filtered.map(c => `
+                                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                            <td class="py-3.5 px-5">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 font-bold flex items-center justify-center shrink-0">
+                                                        ${c.name.charAt(0).toUpperCase()}
+                                                    </div>
+                                                    <span class="font-bold text-slate-900 dark:text-white">${c.name}</span>
+                                                </div>
+                                            </td>
+                                            <td class="py-3.5 px-5 font-mono text-slate-600 dark:text-slate-300">${c.phone}</td>
+                                            <td class="py-3.5 px-5 font-semibold text-slate-800 dark:text-slate-200">${formatUZS(c.totalSpent)}</td>
+                                            <td class="py-3.5 px-5 font-semibold text-emerald-600 dark:text-emerald-400">${formatUZS(c.cashback)}</td>
+                                            <td class="py-3.5 px-5">
+                                                ${c.debt > 0
+                                                    ? `<div class="space-y-1">
+                                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400">${formatUZS(c.debt)}</span>
+                                                        ${c.lastReminded ? `<p class="text-[10px] text-slate-400">${t('lastReminderLabel')} ${formatDateTime(c.lastReminded)}</p>` : ''}
+                                                       </div>`
+                                                    : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">${t('noDebtBadge')}</span>`
+                                                }
+                                            </td>
+                                            <td class="py-3.5 px-5 text-right">
+                                                <div class="inline-flex items-center justify-end gap-1.5">
+                                                    ${c.debt > 0 ? `
+                                                        <button onclick="openDebtReminderModal('${c.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 text-amber-700 dark:text-amber-400 font-semibold transition-colors" title="${t('remindDebtBtn')}">
+                                                            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                                                            <span class="hidden md:inline">${t('remindDebtBtn')}</span>
+                                                        </button>
+                                                        <button onclick="openRepayDebtModal('${c.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-400 font-semibold transition-colors">
+                                                            <i data-lucide="banknote" class="w-3.5 h-3.5"></i>
+                                                            <span>${t('repayDebtBtn')}</span>
+                                                        </button>
+                                                    ` : ''}
+                                                    <button onclick="openCustomerDetailsModal('${c.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold transition-colors" title="${t('historyBtn')}">
+                                                        <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                                                        <span class="hidden sm:inline">${t('historyBtn')}</span>
+                                                    </button>
+                                                    <button onclick="openDeleteCustomerModal('${c.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 font-semibold transition-colors" title="${t('deleteCustomerBtn')}">
+                                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                        <span class="hidden xl:inline">${t('deleteCustomerBtn')}</span>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- D. INVENTORY VIEW ---
+        function renderInventoryView() {
+            const q = inventoryFilter.search.trim().toLowerCase();
+            const filtered = state.products.filter(p =>
+                !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || (p.barcode && p.barcode.toLowerCase().includes(q))
+            );
+
+            return `
+                <div class="space-y-5 fade-in">
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="relative flex-1 max-w-md">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" value="${inventoryFilter.search}" oninput="inventoryFilter.search = this.value; renderCurrentView();" placeholder="${t('searchInventoryPlaceholder')}" class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs focus:outline-none focus:border-brand-500">
+                        </div>
+                        <button onclick="openProductModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold shadow-xs transition-colors">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>${t('addProductBtn')}</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold uppercase text-slate-400">
+                                        <th class="py-3.5 px-5">${t('colProduct')}</th>
+                                        <th class="py-3.5 px-5">${t('colCategory')}</th>
+                                        <th class="py-3.5 px-5">${t('colPrice')}</th>
+                                        <th class="py-3.5 px-5">${t('colStock')}</th>
+                                        <th class="py-3.5 px-5 text-right">${t('colActions')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                                    ${filtered.map(p => `
+                                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                            <td class="py-3.5 px-5">
+                                                <p class="font-bold text-slate-900 dark:text-white">${p.name}</p>
+                                                <p class="text-[11px] font-mono text-slate-400">${p.barcode || p.id}</p>
+                                            </td>
+                                            <td class="py-3.5 px-5">
+                                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">${p.category}</span>
+                                            </td>
+                                            <td class="py-3.5 px-5 font-bold text-slate-900 dark:text-white">${formatUZS(p.price)}</td>
+                                            <td class="py-3.5 px-5">
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${p.stock <= 5 ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'}">
+                                                    ${p.stock} dona
+                                                </span>
+                                            </td>
+                                            <td class="py-3.5 px-5 text-right">
+                                                <div class="inline-flex items-center gap-1.5">
+                                                    <button onclick="quickRestock('${p.id}', 10)" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-400 font-semibold transition-colors">
+                                                        +10
+                                                    </button>
+                                                    <button onclick="openProductModal('${p.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold transition-colors">
+                                                        ${t('editBtn')}
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- E. SALES HISTORY VIEW ---
+        function renderHistoryView() {
+            const sorted = [...state.sales].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            return `
+                <div class="space-y-5 fade-in">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold uppercase text-slate-400">
+                                        <th class="py-3.5 px-5">${t('colReceiptId')}</th>
+                                        <th class="py-3.5 px-5">${t('colDate')}</th>
+                                        <th class="py-3.5 px-5">${t('colCustomer')}</th>
+                                        <th class="py-3.5 px-5">${t('colPaymentMethod')}</th>
+                                        <th class="py-3.5 px-5 text-right">${t('colAmount')}</th>
+                                        <th class="py-3.5 px-5 text-right">${t('colActions')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                                    ${sorted.map(s => `
+                                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                            <td class="py-3.5 px-5 font-bold text-slate-900 dark:text-white">${s.id}</td>
+                                            <td class="py-3.5 px-5 text-slate-500 dark:text-slate-400">${formatDateTime(s.date)}</td>
+                                            <td class="py-3.5 px-5 font-medium text-slate-700 dark:text-slate-200">${s.customerName || t('walkInCustomer')}</td>
+                                            <td class="py-3.5 px-5">${renderPaymentBadge(s.paymentType)}</td>
+                                            <td class="py-3.5 px-5 text-right font-bold text-slate-900 dark:text-white">${formatUZS(s.total)}</td>
+                                            <td class="py-3.5 px-5 text-right">
+                                                <button onclick="openReceiptModal('${s.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-500/15 dark:hover:bg-brand-500/25 text-brand-700 dark:text-brand-300 font-semibold transition-colors">
+                                                    <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+                                                    <span>${t('viewReceiptBtn')}</span>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 5. POS ACTIONS & CHECKOUT LOGIC
+        // =========================================================================
+        function updatePosSearch(val) {
+            posState.search = val;
+            renderCurrentView();
+        }
+
+        function setPosCategory(cat) {
+            posState.category = cat;
+            renderCurrentView();
+        }
+
+        function addToCart(productId) {
+            const product = state.products.find(p => p.id === productId);
+            if (!product || product.stock <= 0) {
+                showToast(t('toastOutOfStock'), 'error');
+                return;
+            }
+
+            const existing = posState.cart.find(item => item.productId === productId);
+            if (existing) {
+                if (existing.qty + 1 > product.stock) {
+                    showToast(t('toastOutOfStock'), 'error');
+                    return;
+                }
+                existing.qty += 1;
+            } else {
+                posState.cart.push({
+                    productId: product.id,
+                    name: product.name,
+                    price: product.price,
+                    qty: 1
+                });
+            }
+            updateSidebarBadges();
+            renderCurrentView();
+        }
+
+        function updateCartQty(productId, delta) {
+            const idx = posState.cart.findIndex(item => item.productId === productId);
+            if (idx === -1) return;
+
+            const product = state.products.find(p => p.id === productId);
+            const newQty = posState.cart[idx].qty + delta;
+
+            if (newQty <= 0) {
+                posState.cart.splice(idx, 1);
+            } else if (product && newQty > product.stock) {
+                showToast(t('toastOutOfStock'), 'error');
+                return;
+            } else {
+                posState.cart[idx].qty = newQty;
+            }
+            updateSidebarBadges();
+            renderCurrentView();
+        }
+
+        function clearCart() {
+            posState.cart = [];
+            posState.discount = 0;
+            updateSidebarBadges();
+            renderCurrentView();
+        }
+
+        function updatePosTotalsOnly() {
+            const subtotal = posState.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            const discount = Math.min(subtotal, Math.max(0, Number(posState.discount) || 0));
+            const totalPayable = Math.max(0, subtotal - discount);
+
+            const subEl = document.getElementById('pos-subtotal-val');
+            const disEl = document.getElementById('pos-discount-val');
+            const totEl = document.getElementById('pos-total-val');
+            if (subEl) subEl.textContent = formatUZS(subtotal);
+            if (disEl) disEl.textContent = '- ' + formatUZS(discount);
+            if (totEl) totEl.textContent = formatUZS(totalPayable);
+        }
+
+        function completeSale() {
+            if (posState.cart.length === 0) return;
+
+            if (posState.paymentType === 'debt' && !posState.customerId) {
+                showToast(t('debtRequiresCustomer'), 'error');
+                return;
+            }
+
+            const subtotal = posState.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            const discount = Math.min(subtotal, Math.max(0, Number(posState.discount) || 0));
+            const total = Math.max(0, subtotal - discount);
+
+            // Deduct stock
+            posState.cart.forEach(item => {
+                const prod = state.products.find(p => p.id === item.productId);
+                if (prod) {
+                    prod.stock = Math.max(0, prod.stock - item.qty);
+                }
+            });
+
+            // Update customer stats
+            let customerName = '';
+            if (posState.customerId) {
+                const customer = state.customers.find(c => c.id === posState.customerId);
+                if (customer) {
+                    customerName = customer.name;
+                    customer.totalSpent += total;
+                    if (posState.paymentType === 'debt') {
+                        customer.debt += total;
+                    } else {
+                        customer.cashback += Math.round(total * 0.02); // 2% cashback
+                    }
+                }
+            }
+
+            const receiptId = 'CHK-' + (1001 + state.sales.length);
+            const newSale = {
+                id: receiptId,
+                date: new Date().toISOString(),
+                customerId: posState.customerId || '',
+                customerName: customerName,
+                paymentType: posState.paymentType,
+                subtotal,
+                discount,
+                total,
+                items: JSON.parse(JSON.stringify(posState.cart))
+            };
+
+            state.sales.unshift(newSale);
+
+            // Reset POS cart
+            posState.cart = [];
+            posState.discount = 0;
+            posState.paymentType = 'cash';
+
+            saveState();
+            showToast(t('toastSaleCompleted'));
+            renderCurrentView();
+            openReceiptModal(receiptId);
+        }
+
+        // =========================================================================
+        // 6. MODALS (CUSTOMERS, DEBT REPAY, DELETE CUSTOMER, PRODUCTS, RECEIPT)
+        // =========================================================================
+        // 1. New Customer Modal
+        function openNewCustomerModal(selectInPos = false) {
+            showModal(`
+                <form onsubmit="submitNewCustomer(event, ${selectInPos})" class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${t('modalNewCustomerTitle')}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">${t('customerNameLabel')}</label>
+                        <input type="text" id="new-cust-name" required placeholder="Masalan: Jamshid Aliyev" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">${t('customerPhoneLabel')}</label>
+                        <input type="text" id="new-cust-phone" required placeholder="+998 90 000-00-00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">${t('cancelBtn')}</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold">${t('saveBtn')}</button>
+                    </div>
+                </form>
+            `, 'max-w-md');
+        }
+
+        function submitNewCustomer(e, selectInPos) {
+            e.preventDefault();
+            const name = document.getElementById('new-cust-name').value.trim();
+            const phone = document.getElementById('new-cust-phone').value.trim();
+            if (!name || !phone) return;
+
+            const newId = 'C-' + String(Date.now()).slice(-4);
+            state.customers.unshift({
+                id: newId,
+                name,
+                phone,
+                totalSpent: 0,
+                cashback: 0,
+                debt: 0
+            });
+
+            if (selectInPos) {
+                posState.customerId = newId;
+            }
+
+            saveState();
+            closeModal();
+            showToast(t('toastCustomerAdded'));
+            renderCurrentView();
+        }
+
+        // 2. Repay Debt Modal
+        function openRepayDebtModal(customerId) {
+            const customer = state.customers.find(c => c.id === customerId);
+            if (!customer) return;
+
+            showModal(`
+                <form onsubmit="submitRepayDebt(event, '${customer.id}')" class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${t('modalRepayDebtTitle')}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30">
+                        <p class="text-xs font-bold text-slate-900 dark:text-white">${customer.name}</p>
+                        <p class="text-xs text-rose-600 dark:text-rose-400 mt-1">${t('currentDebtLabel')} <strong>${formatUZS(customer.debt)}</strong></p>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">${t('repayAmountLabel')}</label>
+                            <button type="button" onclick="document.getElementById('repay-amount-input').value = ${customer.debt}" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">${t('payFullDebtBtn')}</button>
+                        </div>
+                        <input type="number" id="repay-amount-input" min="1" max="${customer.debt}" value="${customer.debt}" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">${t('cancelBtn')}</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">${t('saveBtn')}</button>
+                    </div>
+                </form>
+            `, 'max-w-md');
+        }
+
+        function submitRepayDebt(e, customerId) {
+            e.preventDefault();
+            const customer = state.customers.find(c => c.id === customerId);
+            if (!customer) return;
+
+            const amount = Math.min(customer.debt, Math.max(0, Number(document.getElementById('repay-amount-input').value) || 0));
+            customer.debt = Math.max(0, customer.debt - amount);
+            saveState();
+
+            closeModal();
+            showToast(t('toastDebtRepaid'));
+            renderCurrentView();
+        }
+
+        // 2b. Customer Details & History Modal (with Delete button inside)
+        function openCustomerDetailsModal(customerId) {
+            const customer = state.customers.find(c => c.id === customerId);
+            if (!customer) return;
+
+            const customerSales = state.sales
+                .filter(s => s.customerId === customer.id)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            showModal(`
+                <div class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${t('modalCustomerDetailsTitle')}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 font-bold flex items-center justify-center text-sm">
+                                ${customer.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                                <p class="font-bold text-sm text-slate-900 dark:text-white">${customer.name}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 font-mono">${customer.phone}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">${t('colDebt')}</p>
+                            <p class="font-display font-extrabold text-sm ${customer.debt > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">
+                                ${customer.debt > 0 ? formatUZS(customer.debt) : t('noDebtBadge')}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                            <span class="text-slate-500 dark:text-slate-400 block">${t('colTotalSpent')}</span>
+                            <span class="font-bold text-slate-900 dark:text-white text-sm mt-0.5 block">${formatUZS(customer.totalSpent)}</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                            <span class="text-slate-500 dark:text-slate-400 block">${t('colCashback')}</span>
+                            <span class="font-bold text-emerald-600 dark:text-emerald-400 text-sm mt-0.5 block">${formatUZS(customer.cashback)}</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 max-h-52 overflow-y-auto pr-1">
+                        ${customerSales.length === 0 ? `
+                            <p class="text-center text-xs text-slate-400 py-6">${t('noCustomerSales')}</p>
+                        ` : customerSales.map(s => `
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 text-xs">
+                                <div>
+                                    <p class="font-bold text-slate-900 dark:text-white">${s.id} • <span class="font-normal text-slate-500">${formatDateTime(s.date)}</span></p>
+                                    <div class="mt-1">${renderPaymentBadge(s.paymentType)}</div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-bold text-slate-900 dark:text-white">${formatUZS(s.total)}</p>
+                                    <button onclick="openReceiptModal('${s.id}')" class="text-[11px] font-semibold text-brand-600 dark:text-brand-400 hover:underline mt-0.5">${t('viewReceiptBtn')}</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" onclick="openDeleteCustomerModal('${customer.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 text-xs font-semibold transition-colors">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>${t('deleteCustomerBtn')}</span>
+                        </button>
+                        <div class="flex items-center gap-2">
+                            ${customer.debt > 0 ? `
+                                <button type="button" onclick="openDebtReminderModal('${customer.id}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 text-amber-700 dark:text-amber-400 text-xs font-semibold">
+                                    <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                                    <span>${t('remindDebtBtn')}</span>
+                                </button>
+                                <button type="button" onclick="openRepayDebtModal('${customer.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs">
+                                    ${t('repayDebtBtn')}
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold">
+                                ${t('closeBtn')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `);
+        }
+
+        // 2d. Debt Reminder Modal & Messaging Actions
+        function buildReminderTemplate(customer) {
+            const debtFormatted = formatUZS(customer.debt);
+            if (state.lang === 'ru') {
+                return `Здравствуйте, ${customer.name}! Напоминаем из магазина DONCHA: ваша текущая задолженность (насия) составляет ${debtFormatted}. Просим по возможности погасить её. Спасибо за понимание!`;
+            }
+            return `Assalomu alaykum, ${customer.name}! DONCHA do'konidan eslatma: sizning joriy nasiya qarzingiz ${debtFormatted} ni tashkil etadi. Imkon bo'lishi bilan to'lovni amalga oshirishingizni so'raymiz. Rahmat!`;
+        }
+
+        function openDebtReminderModal(customerId) {
+            const customer = state.customers.find(c => c.id === customerId);
+            if (!customer) return;
+
+            const defaultMsg = buildReminderTemplate(customer);
+
+            showModal(`
+                <div class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${t('modalReminderTitle')}</h3>
+                        </div>
+                        <button type="button" onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/30 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-900 dark:text-white">${customer.name}</p>
+                            <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">${customer.phone}</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400 block">${t('colDebt')}</span>
+                            <span class="font-display font-extrabold text-sm text-rose-600 dark:text-rose-400">${formatUZS(customer.debt)}</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">${t('reminderMessageLabel')}</label>
+                        <textarea id="reminder-message-text" rows="4" class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed focus:outline-none focus:border-brand-500">${defaultMsg}</textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                        <button type="button" onclick="sendDebtReminder('${customer.id}', 'telegram')" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold shadow-xs transition-colors">
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                            <span>${t('sendTelegramBtn')}</span>
+                        </button>
+                        <button type="button" onclick="sendDebtReminder('${customer.id}', 'whatsapp')" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors">
+                            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                            <span>${t('sendWhatsappBtn')}</span>
+                        </button>
+                        <button type="button" onclick="sendDebtReminder('${customer.id}', 'sms')" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold shadow-xs transition-colors">
+                            <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                            <span>${t('sendSmsBtn')}</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" onclick="copyReminderText('${customer.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>${t('copyMessageBtn')}</span>
+                        </button>
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white">
+                            ${t('closeBtn')}
+                        </button>
+                    </div>
+                </div>
+            `, 'max-w-md');
+        }
+
+        function markReminderSent(customerId) {
+            const customer = state.customers.find(c => c.id === customerId);
+            if (customer) {
+                customer.lastReminded = new Date().toISOString();
+                saveState();
+            }
+        }
+
+        function copyReminderText(customerId) {
+            const textarea = document.getElementById('reminder-message-text');
+            if (!textarea) return;
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.warn('Copy fallback:', err);
+            }
+            markReminderSent(customerId);
+            showToast(t('toastMessageCopied'));
+            renderCurrentView();
+        }
+
+        function sendDebtReminder(customerId, channel) {
+            const customer = state.customers.find(c => c.id === customerId);
+            const textarea = document.getElementById('reminder-message-text');
+            if (!customer || !textarea) return;
+
+            const text = textarea.value.trim();
+            const encodedText = encodeURIComponent(text);
+            const digitsPhone = customer.phone.replace(/\D/g, '');
+
+            markReminderSent(customerId);
+            closeModal();
+            showToast(t('toastReminderLogged'));
+            renderCurrentView();
+
+            if (channel === 'telegram') {
+                window.open(`https://t.me/share/url?url=${encodeURIComponent('DONCHA CRM')}&text=${encodedText}`, '_blank');
+            } else if (channel === 'whatsapp') {
+                window.open(`https://wa.me/${digitsPhone}?text=${encodedText}`, '_blank');
+            } else if (channel === 'sms') {
+                window.location.href = `sms:+${digitsPhone}?body=${encodedText}`;
+            }
+        }
+
+        // 2c. Delete Customer Confirmation Modal
+        function openDeleteCustomerModal(customerId) {
+            const customer = state.customers.find(c => c.id === customerId);
+            if (!customer) return;
+
+            showModal(`
+                <div class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <div class="flex items-center gap-2.5 text-rose-600 dark:text-rose-400">
+                            <div class="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-500/20 flex items-center justify-center shrink-0">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${t('modalDeleteCustomerTitle')}</h3>
+                        </div>
+                        <button type="button" onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700">
+                        <p class="text-sm font-bold text-slate-900 dark:text-white">${customer.name}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">${customer.phone}</p>
+                    </div>
+
+                    ${customer.debt > 0 ? `
+                        <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 flex items-start gap-2.5">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"></i>
+                            <div class="text-xs">
+                                <p class="font-semibold text-rose-700 dark:text-rose-300">${t('deleteDebtWarning')}</p>
+                                <p class="font-display font-extrabold text-sm text-rose-600 dark:text-rose-400 mt-1">${formatUZS(customer.debt)}</p>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${t('modalDeleteCustomerDesc')}</p>
+
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">${t('cancelBtn')}</button>
+                        <button type="button" onclick="confirmDeleteCustomer('${customer.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>${t('confirmDeleteBtn')}</span>
+                        </button>
+                    </div>
+                </div>
+            `, 'max-w-md');
+        }
+
+        function confirmDeleteCustomer(customerId) {
+            state.customers = state.customers.filter(c => c.id !== customerId);
+            if (posState.customerId === customerId) {
+                posState.customerId = '';
+            }
+            saveState();
+            closeModal();
+            showToast(t('toastCustomerDeleted'));
+            renderCurrentView();
+        }
+
+        // 3. Add / Edit Product Modal
+        function openProductModal(productId = null) {
+            const prod = productId ? state.products.find(p => p.id === productId) : null;
+            showModal(`
+                <form onsubmit="submitProductForm(event, '${prod ? prod.id : ''}')" class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${prod ? t('modalProductTitleEdit') : t('modalProductTitleAdd')}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">${t('productNameLabel')}</label>
+                        <input type="text" id="prod-name" required value="${prod ? prod.name : ''}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">${t('productCategoryLabel')}</label>
+                            <input type="text" id="prod-category" required value="${prod ? prod.category : 'Oziq-ovqat'}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">${t('productBarcodeLabel')}</label>
+                            <input type="text" id="prod-barcode" value="${prod ? prod.barcode : '47800' + Math.floor(100 + Math.random() * 899)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:border-brand-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">${t('productPriceLabel')}</label>
+                            <input type="number" id="prod-price" min="100" step="100" required value="${prod ? prod.price : ''}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold focus:outline-none focus:border-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">${t('productStockLabel')}</label>
+                            <input type="number" id="prod-stock" min="0" required value="${prod ? prod.stock : 20}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold focus:outline-none focus:border-brand-500">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">${t('cancelBtn')}</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold">${t('saveBtn')}</button>
+                    </div>
+                </form>
+            `, 'max-w-md');
+        }
+
+        function submitProductForm(e, existingId) {
+            e.preventDefault();
+            const name = document.getElementById('prod-name').value.trim();
+            const category = document.getElementById('prod-category').value.trim();
+            const barcode = document.getElementById('prod-barcode').value.trim();
+            const price = Math.max(0, Number(document.getElementById('prod-price').value) || 0);
+            const stock = Math.max(0, Number(document.getElementById('prod-stock').value) || 0);
+
+            if (existingId) {
+                const prod = state.products.find(p => p.id === existingId);
+                if (prod) {
+                    prod.name = name;
+                    prod.category = category;
+                    prod.barcode = barcode;
+                    prod.price = price;
+                    prod.stock = stock;
+                }
+            } else {
+                state.products.unshift({
+                    id: 'P-' + String(Date.now()).slice(-4),
+                    name,
+                    category,
+                    barcode,
+                    price,
+                    stock
+                });
+            }
+
+            saveState();
+            closeModal();
+            showToast(t('toastProductSaved'));
+            renderCurrentView();
+        }
+
+        function quickRestock(productId, amount) {
+            const prod = state.products.find(p => p.id === productId);
+            if (!prod) return;
+            prod.stock += amount;
+            saveState();
+            showToast(t('toastStockAdded'));
+            renderCurrentView();
+        }
+
+        // 4. Receipt Modal
+        function openReceiptModal(saleId) {
+            const sale = state.sales.find(s => s.id === saleId);
+            if (!sale) return;
+
+            showModal(`
+                <div class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${sale.id}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    <div id="receipt-print-area" class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-700 font-mono text-xs space-y-3">
+                        <div class="text-center border-b border-dashed border-slate-300 dark:border-slate-600 pb-3">
+                            <p class="font-display font-extrabold text-base tracking-wide text-slate-900 dark:text-white">DONCHA MARKET</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">${formatDateTime(sale.date)}</p>
+                            <p class="text-[11px] text-slate-500">${sale.id}</p>
+                        </div>
+
+                        <div class="space-y-1 text-[11px]">
+                            <p><span class="text-slate-500">${t('colCustomer')}:</span> <strong>${sale.customerName || t('walkInCustomer')}</strong></p>
+                            <p><span class="text-slate-500">${t('colPaymentMethod')}:</span> <strong>${sale.paymentType.toUpperCase()}</strong></p>
+                        </div>
+
+                        <div class="border-t border-b border-dashed border-slate-300 dark:border-slate-600 py-2.5 space-y-1.5">
+                            ${sale.items.map(item => `
+                                <div class="flex justify-between gap-2">
+                                    <span class="truncate">${item.name} x${item.qty}</span>
+                                    <span class="shrink-0 font-semibold">${formatShortNumber(item.price * item.qty)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="space-y-1 text-right">
+                            ${sale.discount > 0 ? `<p class="text-[11px] text-slate-500">${t('discountSummary')} -${formatUZS(sale.discount)}</p>` : ''}
+                            <p class="text-sm font-extrabold text-slate-900 dark:text-white">${t('totalPayableLabel')} ${formatUZS(sale.total)}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>${t('printReceiptBtn')}</span>
+                        </button>
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold">
+                            ${t('closeBtn')}
+                        </button>
+                    </div>
+                </div>
+            `, 'max-w-md');
+        }
+
+        // 5. Reset Demo Data Modal
+        function openResetConfirm() {
+            showModal(`
+                <div class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${t('modalResetTitle')}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${t('modalResetDesc')}</p>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">${t('cancelBtn')}</button>
+                        <button type="button" onclick="confirmResetDemo()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">${t('confirmResetBtn')}</button>
+                    </div>
+                </div>
+            `, 'max-w-md');
+        }
+
+        function confirmResetDemo() {
+            const currentLang = state.lang;
+            const currentTheme = state.theme;
+            state = getInitialDemoData();
+            state.lang = currentLang;
+            state.theme = currentTheme;
+            posState.cart = [];
+            posState.customerId = '';
+            posState.discount = 0;
+            saveState();
+            closeModal();
+            showToast(t('toastResetDone'));
+            renderCurrentView();
+        }
+
+        // =========================================================================
+        // 7. INITIALIZE APPLICATION ON LOAD
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTheme();
+            updateStaticTranslations();
+            renderCurrentView();
+        });
+    </script>
+</body>
+</html>
